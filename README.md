@@ -1,7 +1,8 @@
 # heat-uptake-paper-code
 
-Code for the paper *Excess heat and salinity from repeat hydrography* (Turner et al.; write-up in
-`heat-uptake-paper`). It separates observed changes in temperature, salinity and dissolved
+Code for the paper *Excess heat and salinity from repeat hydrography* (Turner et al.).
+The paper itself (LaTeX source, rendered PDF, review history) is in
+**[charles-turner-1/heat-uptake-paper](https://github.com/charles-turner-1/heat-uptake-paper)**. It separates observed changes in temperature, salinity and dissolved
 inorganic carbon (DIC) into **excess** parts (from perturbed air-sea fluxes) and **redistributed**
 parts (from changes in circulation), using GO-SHIP repeat hydrography from GLODAPv2.2023.
 
@@ -27,7 +28,10 @@ Gridding is the expensive step. To try it on a few cells:
 pixi run julia +1.11.7 --project=julia julia/scripts/grid.jl --product goship --lat 25 25 --lon -35 -25
 ```
 
-Existing cell files are skipped, so an interrupted `grid` resumes where it stopped.
+Existing cell files are skipped, so an interrupted `grid` resumes where it stopped. The gridding runs one cell at a time;
+to use more cores, run disjoint latitude bands in parallel, e.g.
+`... grid.jl --product glodap --lat -75 -57.5 &` and `... --lat -55 -37.5 &` (each band writes its own
+`failed_cells_*.txt`).
 
 ## Pipeline
 

@@ -4,7 +4,8 @@
 #         [--lat MIN MAX] [--lon MIN MAX] [--glodap PATH] [--out DIR] [--overwrite]
 #
 # Existing cell files are skipped unless --overwrite is given, so an interrupted run can resume.
-# Cells whose fit fails are listed in <out>/failed_cells.txt.
+# Cells whose fit fails are listed in <out>/failed_cells_<window>.txt. Runs over disjoint --lat
+# bands can go in parallel (see README).
 
 using CSV
 using DataFrames
@@ -68,7 +69,9 @@ function main(args::Vector{String})
         end
         n % 50 == 0 && @info "progress" n length(cells) written
     end
-    open(joinpath(out, "failed_cells.txt"), "w") do io
+    # One failure log per lat/lon window, so parallel runs over different bands do not clash.
+    log = joinpath(out, "failed_cells_lat$(lat0)_$(lat1)_lon$(lon0)_$(lon1).txt")
+    open(log, "w") do io
         foreach(line -> println(io, line), failed)
     end
     @info "done" written failed = length(failed)

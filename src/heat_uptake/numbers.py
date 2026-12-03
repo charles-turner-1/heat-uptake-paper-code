@@ -139,6 +139,8 @@ class ProductComparison:
 
 
 def _kde_mode(values: np.ndarray, limit: float = 0.8) -> float:
+    if values.size < 2:
+        return float("nan")
     grid = np.linspace(-limit, limit, 500)
     return float(grid[np.argmax(gaussian_kde(values)(grid))])
 
@@ -155,6 +157,7 @@ def product_comparison(goship: xr.DataArray, glodap: xr.DataArray) -> ProductCom
         "glodap, added cells": glodap.where(glodap.notnull() & goship.isnull()).to_numpy(),
     }
     finite = {k: v[np.isfinite(v)] for k, v in samples.items()}
+    finite = {k: v for k, v in finite.items() if v.size > 0}
     return ProductComparison(
         mode={k: _kde_mode(v) for k, v in finite.items()},
         median={k: float(np.median(v)) for k, v in finite.items()},

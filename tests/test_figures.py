@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pandas as pd
@@ -21,11 +22,11 @@ CELLS = (
 
 
 @pytest.fixture(scope="module")
-def synthetic_store(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def synthetic_store(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     root = tmp_path_factory.mktemp("output")
     mp = pytest.MonkeyPatch()
     mp.setenv("HEAT_UPTAKE_OUTPUT", str(root))
-    dates = []
+    dates: list[pd.Series] = []
     for product in ("goship", "glodap"):
         (root / "cells" / product).mkdir(parents=True)
         for lat, lon, depth in CELLS:

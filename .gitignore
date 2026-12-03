@@ -1,0 +1,8 @@
+output/
+data/raw/
+.pixi/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

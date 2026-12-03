@@ -1,0 +1,25 @@
+name = "HeatUptakeGridding"
+uuid = "cb68293a-c9f6-443e-8a23-d6eca073789c"
+authors = ["Charles Turner <charlesturner0987@gmail.com>"]
+version = "0.1.0"
+
+[deps]
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+DIVAnd = "efc8151c-67de-5a8f-9a35-d8f54746ae9d"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+NCDatasets = "85f8d34a-cbdd-5861-8df4-14fed0d494ab"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+
+[compat]
+CSV = "=0.10.15"
+DIVAnd = "=2.7.13"
+DataFrames = "=1.8.1"
+NCDatasets = "=0.14.10"
+julia = "1.11"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

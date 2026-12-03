@@ -1,0 +1,110 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "heat-uptake"
+version = "0.1.0"
+description = "Excess heat and salinity from repeat hydrography: data pipeline and paper figures"
+readme = "README.md"
+authors = [{ name = "Charles Turner", email = "charlesturner0987@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = []  # managed by pixi (conda-forge); see [tool.pixi.dependencies]
+
+[project.scripts]
+heat-uptake = "heat_uptake.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/heat_uptake"]
+
+# --------------------------------------------------------------------------- pixi
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64"]
+
+[tool.pixi.dependencies]
+python = "3.13.*"
+numpy = ">=2.2"
+scipy = ">=1.15"
+pandas = ">=2.2"
+xarray = ">=2025.1"
+dask = ">=2025.1"
+zarr = ">=3.0"
+netcdf4 = ">=1.7"
+matplotlib = ">=3.10"
+cartopy = ">=0.24"
+juliaup = ">=1.17"
+gsw = ">=3.6.23,<4"
+
+[tool.pixi.pypi-dependencies]
+heat-uptake = { path = ".", editable = true }
+
+[tool.pixi.feature.dev.dependencies]
+pytest = ">=8"
+mypy = ">=1.15"
+ruff = ">=0.9"
+pandas-stubs = "*"
+scipy-stubs = "*"
+
+[tool.pixi.environments]
+default = { features = ["dev"], solve-group = "main" }
+
+[tool.pixi.tasks]
+# Julia toolchain (juliaup comes from conda-forge; Julia itself is pinned below).
+setup-julia = { cmd = "juliaup add 1.11.7 && julia +1.11.7 --project=julia -e 'using Pkg; Pkg.instantiate()'" }
+
+# 1. Inputs: download GLODAPv2.2023 and verify checksums.
+download = { cmd = "heat-uptake download" }
+
+# 2. Grid GLODAP into per-cell vertical profiles (Julia + DIVAnd). Slow for the whole ocean:
+#    pass e.g. `-- --lat 20 30 --lon -40 -20` to grid a subset.
+grid-goship = { cmd = "julia +1.11.7 --project=julia julia/scripts/grid.jl --product goship", depends-on = ["download"] }
+grid-glodap = { cmd = "julia +1.11.7 --project=julia julia/scripts/grid.jl --product glodap", depends-on = ["download"] }
+grid = { depends-on = ["grid-goship", "grid-glodap"] }
+
+# 3. Decompose, fit trends and assemble the Zarr store.
+build-store = { cmd = "heat-uptake build-store" }
+
+# 4. Figures and numbers (read the store; set HEAT_UPTAKE_STORE to use another one).
+fig2 = { cmd = "heat-uptake figure fig02_03" }
+fig3 = { depends-on = ["fig2"] }
+fig4 = { cmd = "heat-uptake figure fig04" }
+fig5 = { cmd = "heat-uptake figure fig05_06" }
+fig6 = { depends-on = ["fig5"] }
+fig7 = { cmd = "heat-uptake figure fig07" }
+figures = { depends-on = ["fig2", "fig4", "fig5", "fig7"] }
+numbers = { cmd = "heat-uptake numbers" }
+
+# Quality.
+test = { cmd = "pytest" }
+test-julia = { cmd = "julia +1.11.7 --project=julia -e 'using Pkg; Pkg.test()'" }
+lint = { cmd = "ruff check src tests && ruff format --check src tests" }
+format = { cmd = "ruff format src tests && ruff check --fix src tests" }
+typecheck = { cmd = "mypy" }
+check = { depends-on = ["lint", "typecheck", "test", "test-julia"] }
+
+# --------------------------------------------------------------------------- tools
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "NPY", "PT"]
+ignore = ["E501"]  # line length is the formatter's job
+
+[tool.mypy]
+files = ["src", "tests"]
+strict = true
+warn_unreachable = true
+untyped_calls_exclude = ["dask"]
+
+[[tool.mypy.overrides]]
+module = ["cartopy.*", "netCDF4.*", "zarr.*", "dask.*", "gsw.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["slow: needs real data under data/raw or output/"]

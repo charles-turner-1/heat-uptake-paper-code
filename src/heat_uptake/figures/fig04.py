@@ -75,6 +75,8 @@ def plot(fields: dict[str, xr.DataArray]) -> Figure:
     ax_kde.set_ylim(-LIMIT, LIMIT)
     ax_kde.set_xlabel("Density")
     ax_kde.yaxis.tick_right()
+    ax_kde.yaxis.set_label_position("right")
+    ax_kde.set_ylabel("Excess temperature trend (°C decade$^{-1}$)")
     ax_kde.legend(fontsize=9, loc="lower right")
     ax_kde.text(0.09, 0.98, "(c)", transform=ax_kde.transAxes, fontsize=13, va="top")
     assert image is not None

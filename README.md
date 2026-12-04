@@ -71,16 +71,17 @@ store: a local path, or the published copy on Arraylake.
 
 The store is published as the Icechunk repository
 [`charles-turner/heat-uptake`](https://app.earthmover.io/charles-turner/heat-uptake); the tag
-`paper-v1` is the version used in the paper. To make the figures from it without gridding or
+`paper-v2` is the version used in the paper (α_T = 0.007–0.011). `paper-v1` is the earlier
+version with α_T = 0.015–0.019. To make the figures from it without gridding or
 building anything (needs `pixi run arraylake auth login`):
 
 ```bash
-HEAT_UPTAKE_STORE=arraylake://charles-turner/heat-uptake@paper-v1 pixi run figures
+HEAT_UPTAKE_STORE=arraylake://charles-turner/heat-uptake@paper-v2 pixi run figures
 ```
 
 `pixi run publish-store [--tag NAME]` copies the local store there as a new commit on `main`.
 `heat_uptake.store.open_store` is the single place that reads the store, local or remote; reading
-`paper-v1` reproduces every figure and `numbers.md` byte for byte.
+`paper-v2` reproduces `numbers.md` byte for byte.
 
 ## Development
 

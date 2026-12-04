@@ -1,7 +1,7 @@
 """Figs. 5 and 6: regional mean excess temperature and salinity trend profiles, with a map.
 
-Profiles are simple means across grid cells in each box, at alpha_T = 0.009, after combining the
-profile-smoothing (epsilon_0) estimates with inverse-variance weights; a 100 m running mean is
+Profiles are simple means across grid cells in each box of the ensemble estimate (`combine_ensemble`:
+profile-smoothing estimates combined with inverse-variance weights, then averaged over alpha_T); a 100 m running mean is
 applied for display. Shading is a 95% interval, 1.96 x the mean per-cell SE (errors treated as
 fully correlated within a box, which is conservative). Depths with fewer than MIN_SOLID cells are
 dotted; fewer than MIN_DRAWN are not drawn.
@@ -21,8 +21,7 @@ import numpy as np
 import xarray as xr
 from matplotlib.figure import Figure
 
-from heat_uptake import config
-from heat_uptake.combine import combine_epsilon, per_decade
+from heat_uptake.combine import combine_ensemble, per_decade
 from heat_uptake.figures.common import (
     LINE_STYLES,
     REGION_COLOURS,
@@ -62,8 +61,8 @@ class RegionalProfile:
 
 
 def combined_field(ds: xr.Dataset, field: str) -> tuple[xr.DataArray, xr.DataArray]:
-    """Per-decade trend and SE at the central alpha, epsilon combined, outliers excluded."""
-    value, se = combine_epsilon(ds, field, alpha=config.ALPHA_CENTRAL)
+    """Per-decade trend and total SE (`combine_ensemble`), outliers excluded."""
+    value, se = combine_ensemble(ds, field)
     return exclude_outliers(per_decade(value)).compute(), exclude_outliers(per_decade(se)).compute()
 
 

@@ -74,8 +74,15 @@ def basin(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
             atlantic,
             indian & (lat < 32),
         ],
-        list(ZIKA)[:1] + ["South Atlantic", "Indian Ocean", "South Pacific",
-                          "North Atlantic (>44N)", "North Atlantic (<44N)", "Indian Ocean"],
+        [
+            "Southern Ocean",
+            "South Atlantic",
+            "Indian Ocean",
+            "South Pacific",
+            "North Atlantic (>44N)",
+            "North Atlantic (<44N)",
+            "Indian Ocean",
+        ],
         "North Pacific",
     )
 
@@ -103,8 +110,13 @@ def cell_columns(path: Path, alphas: Sequence[float] = ALPHA_GRID) -> dict[str, 
     fits = {"total": cell["TMP"]}
     for a in alphas:
         parts = decompose(
-            bg["background_temp"], cell["TMP"], bg["background_salt"], cell["SAL"],
-            bg["background_dic"], cell["DIC"], alpha=a,
+            bg["background_temp"],
+            cell["TMP"],
+            bg["background_salt"],
+            cell["SAL"],
+            bg["background_dic"],
+            cell["DIC"],
+            alpha=a,
         )
         fits[f"excess_{a:g}"] = parts.excess_temp
     for name, values in fits.items():
@@ -120,8 +132,8 @@ def cell_table(product: str = "goship", workers: int | None = None) -> pd.DataFr
     with ProcessPoolExecutor(workers, initializer=_init, initargs=(cruise_dates(),)) as pool:
         df = pd.DataFrame(pool.map(cell_columns, files, chunksize=8))
     df = df[np.isfinite(df["total_full"])]
-    excluded = pd.Series(list(zip(df.lat, df.lon))).isin(EXCLUDED_CELLS).to_numpy()
-    df = df[~excluded].copy()
+    excluded = pd.Series(list(zip(df.lat, df.lon, strict=True))).isin(EXCLUDED_CELLS).to_numpy()
+    df = pd.DataFrame(df[~excluded])
     df["weight"] = np.cos(np.deg2rad(df.lat))
     df["basin"] = basin(df.lat.to_numpy(), df.lon.to_numpy())
     return df
@@ -148,17 +160,28 @@ def lines(df: pd.DataFrame) -> list[str]:
         f" (0-2000 m: {_wmean(df, 'total_2000'):.2f})",
     ]
     excess = np.array([_wmean(df, f"excess_{a:g}_full") for a in grid])
-    out.append(f"- alpha_T at which excess equals total over sampled cells: "
-               f"{_solve(excess, _wmean(df, 'total_full')):.4f}")
+    out.append(
+        f"- alpha_T at which excess equals total over sampled cells: "
+        f"{_solve(excess, _wmean(df, 'total_full')):.4f}"
+    )
     for a in grid:
-        out.append(f"- alpha_T = {a}: excess {_wmean(df, f'excess_{a:g}_full'):.2f}, "
-                   f"x c_p = {a * CP * 1e6:.1e} J mol^-1")
-    out.append(f"- Bronselaer and Zanna (2020) range: {BZ_RANGE[0]:.0e}-{BZ_RANGE[1]:.0e} J mol^-1 "
-               f"= alpha_T {BZ_RANGE[0] / CP / 1e6:.4f}-{BZ_RANGE[1] / CP / 1e6:.4f}")
+        out.append(
+            f"- alpha_T = {a}: excess {_wmean(df, f'excess_{a:g}_full'):.2f}, "
+            f"x c_p = {a * CP * 1e6:.1e} J mol^-1"
+        )
+    out.append(
+        f"- Bronselaer and Zanna (2020) range: {BZ_RANGE[0]:.0e}-{BZ_RANGE[1]:.0e} J mol^-1 "
+        f"= alpha_T {BZ_RANGE[0] / CP / 1e6:.4f}-{BZ_RANGE[1] / CP / 1e6:.4f}"
+    )
 
-    out += ["", "## By basin (Zika et al. 2021 Table 1), W m^-2 of basin area",
-            "| basin | n | " + " | ".join(f"{a:g}" for a in grid) + " | Zika | alpha_T match (2 s.d.) |",
-            "|" + "---|" * (len(grid) + 4)]
+    out += [
+        "",
+        "## By basin (Zika et al. 2021 Table 1), W m^-2 of basin area",
+        "| basin | n | "
+        + " | ".join(f"{a:g}" for a in grid)
+        + " | Zika | alpha_T match (2 s.d.) |",
+        "|" + "---|" * (len(grid) + 4),
+    ]
     global_curve = np.zeros(len(grid))
     for name, (mat, sd, frac) in ZIKA.items():
         sub = df[df.basin == name]
@@ -166,23 +189,31 @@ def lines(df: pd.DataFrame) -> list[str]:
         global_curve += curve * frac
         area = frac * OCEAN_AREA
         tgt, lo, hi = (mat * 1e12 / area, (mat - sd) * 1e12 / area, (mat + sd) * 1e12 / area)
-        out.append(f"| {name} | {len(sub)} | " + " | ".join(f"{v:.2f}" for v in curve)
-                   + f" | {tgt:.2f} | {_solve(curve, tgt):.4f} ({_solve(curve, lo):.4f}-"
-                   f"{_solve(curve, hi):.4f}) |")
+        out.append(
+            f"| {name} | {len(sub)} | "
+            + " | ".join(f"{v:.2f}" for v in curve)
+            + f" | {tgt:.2f} | {_solve(curve, tgt):.4f} ({_solve(curve, lo):.4f}-"
+            f"{_solve(curve, hi):.4f}) |"
+        )
     mat, sd = ZIKA_GLOBAL
     tw = global_curve * OCEAN_AREA / 1e12
-    out += ["", "## Global, basin-area weighted (TW)",
-            "- " + ", ".join(f"alpha_T {a:g}: {v:.0f}" for a, v in zip(grid, tw)),
-            f"- Zika et al. (2021) material warming {mat} +- {sd} TW: alpha_T "
-            f"{_solve(tw, mat):.4f} ({_solve(tw, mat - sd):.4f}-{_solve(tw, mat + sd):.4f})",
-            f"- Zanna et al. (2019) passive, 1990-2015: {ZANNA_1990_2015[0]} +- "
-            f"{ZANNA_1990_2015[1]} ZJ = {ZANNA_1990_2015[0] * 1e21 / (25 * YEAR) / 1e12:.0f} TW"]
+    out += [
+        "",
+        "## Global, basin-area weighted (TW)",
+        "- " + ", ".join(f"alpha_T {a:g}: {v:.0f}" for a, v in zip(grid, tw, strict=True)),
+        f"- Zika et al. (2021) material warming {mat} +- {sd} TW: alpha_T "
+        f"{_solve(tw, mat):.4f} ({_solve(tw, mat - sd):.4f}-{_solve(tw, mat + sd):.4f})",
+        f"- Zanna et al. (2019) passive, 1990-2015: {ZANNA_1990_2015[0]} +- "
+        f"{ZANNA_1990_2015[1]} ZJ = {ZANNA_1990_2015[0] * 1e21 / (25 * YEAR) / 1e12:.0f} TW",
+    ]
     for nb in ("North Atlantic (<44N)", "North Atlantic (>44N)"):
         sub = df[df.basin == nb]
         frac = ZIKA[nb][2]
         ours = _wmean(sub, f"excess_{config.ALPHA_CENTRAL:g}_full") * frac * OCEAN_AREA / 1e12
-        out.append(f"- {nb} at alpha_T {config.ALPHA_CENTRAL}: {ours:.0f} TW, Zika {ZIKA[nb][0]} TW, "
-                   f"difference {ours - ZIKA[nb][0]:+.0f} TW")
+        out.append(
+            f"- {nb} at alpha_T {config.ALPHA_CENTRAL}: {ours:.0f} TW, Zika {ZIKA[nb][0]} TW, "
+            f"difference {ours - ZIKA[nb][0]:+.0f} TW"
+        )
     return out
 
 

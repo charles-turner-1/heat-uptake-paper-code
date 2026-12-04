@@ -21,8 +21,7 @@ import xarray as xr
 from matplotlib.colors import TwoSlopeNorm
 from matplotlib.figure import Figure
 
-from heat_uptake import config
-from heat_uptake.combine import inverse_variance_weighted
+from heat_uptake.combine import combine_ensemble
 from heat_uptake.figures.common import save
 from heat_uptake.regions import REGIONS, region_mask
 from heat_uptake.store import open_store
@@ -55,12 +54,12 @@ class Points:
 
 
 def combined_fields(ds: xr.Dataset) -> xr.Dataset:
-    """Trends (per decade) and background T, S at the central alpha_T, combined over epsilon_0."""
-    ds = ds.sel(alpha=config.ALPHA_CENTRAL)
-    dims = ["epsilon_0"]
+    """Trends (per decade, ensemble estimate) and background T, S (inverse-variance weighted
+    over epsilon_0 and alpha_T)."""
+    dims = ["epsilon_0", "alpha"]
     out = {}
     for field, short in (("excess_temp", "temp"), ("excess_salt", "salt")):
-        trend, _ = inverse_variance_weighted(ds[f"{field}_trend"], ds[f"{field}_trend_se"], dims)
+        trend, _ = combine_ensemble(ds, field)
         out[f"d_{short}"] = 10.0 * trend
         se = ds[f"{field}_trend_se"]
         valid = np.isfinite(se) & (se > 0)

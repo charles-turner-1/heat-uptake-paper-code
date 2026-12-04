@@ -136,15 +136,15 @@ def plot(value: xr.DataArray, se: xr.DataArray, spec: FieldSpec) -> Figure:
                 label=region,
             )
             ax.plot(np.where(~solid, mean, np.nan), z, color=colour, lw=1.2, ls=":")
-            lo = min(lo, float(np.nanmin(mean)))
-            hi = max(hi, float(np.nanmax(mean)))
+            lo = min(lo, float(np.nanmin(mean - half)))
+            hi = max(hi, float(np.nanmax(mean + half)))
         ax.axvline(0, color="#555555", lw=0.8)
         ax.grid(True, color="#dddddd", lw=0.6)
         ax.set_title(basin, fontsize=13)
         ax.text(0.02, 0.98, f"({tag})", transform=ax.transAxes, va="top", fontsize=12)
         ax.set_xlabel(spec.label, fontsize=11)
         ax.legend(loc="lower right", fontsize=8.5, framealpha=0.95, handlelength=3)
-    pad = 0.4 * (hi - lo)  # limits follow the profiles; wide shading is clipped
+    pad = 0.05 * (hi - lo)
     for ax in axes:
         ax.set_xlim(lo - pad, hi + pad)
     axes[0].set_ylim(6000, 0)

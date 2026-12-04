@@ -28,7 +28,7 @@ REGION_COLOURS: Final = dict(
 LINE_STYLES: Final = ("-", "--", "-.")
 
 TEMP_TREND_LABEL: Final = r"Excess temperature trend ($^{\circ}$C decade$^{-1}$)"
-SALT_TREND_LABEL: Final = r"Excess salinity trend (PSU decade$^{-1}$)"
+SALT_TREND_LABEL: Final = r"Excess salinity trend (decade$^{-1}$)"
 
 
 def save(fig: Figure, path: Path, **kwargs: Any) -> Path:

@@ -41,7 +41,7 @@ Z95: Final = 1.96
 
 @dataclass(frozen=True)
 class SalinityCheck:
-    """Volume-weighted global mean excess salinity trends, PSU per decade."""
+    """Volume-weighted global mean excess salinity trends, per decade (salinity is dimensionless)."""
 
     ivw_by_alpha: dict[float, float]
     median_by_alpha: dict[float, float]
@@ -178,7 +178,7 @@ def _report(goship: xr.Dataset, glodap: xr.Dataset | None) -> Iterator[str]:
     yield f"alpha_T = {config.ALPHA_CENTRAL} unless stated; trends per decade."
     yield ""
 
-    yield "## Validation checks for excess salinity (PSU decade^-1, volume-weighted)"
+    yield "## Validation checks for excess salinity (decade^-1, volume-weighted)"
     for label, depth_max in (("upper 1000 m", 1000.0), ("full depth", 6000.0)):
         check = salinity_check(goship, depth_max)
         ivw = list(check.ivw_by_alpha.values())
@@ -191,7 +191,7 @@ def _report(goship: xr.Dataset, glodap: xr.Dataset | None) -> Iterator[str]:
         )
         yield f"- individual (alpha_T, epsilon_0) estimates range: {check.realisation_range[0]:.3f} to {check.realisation_range[1]:.3f}"
         yield f"- typical local |trend|: {check.typical_local:.4f}; global mean / typical: {np.mean(ivw) / check.typical_local:.0%}"
-        yield f"- largest individual estimate / combined mean: {check.realisation_range[1] / np.mean(ivw):.0f}x"
+        yield f"- most extreme individual estimate / combined mean: {max(abs(check.realisation_range[0]), abs(check.realisation_range[1])) / np.mean(ivw):.0f}x"
         yield ""
 
     yield "## Table 1 (regional means, +- 95% interval)"

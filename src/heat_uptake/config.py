@@ -66,9 +66,24 @@ def cells_dir(product: str) -> Path:
     return output_dir() / "cells" / product
 
 
-def store_path() -> Path:
-    """Local Zarr store; override with HEAT_UPTAKE_STORE."""
-    return Path(os.environ.get("HEAT_UPTAKE_STORE", output_dir() / "heat_uptake.zarr"))
+ARRAYLAKE_REPO = "charles-turner/heat-uptake"
+ARRAYLAKE_DESCRIPTION = (
+    "Excess temperature and salinity trends from GO-SHIP and GLODAPv2.2023 "
+    "(github.com/charles-turner-1/heat-uptake-paper-code)"
+)
+
+
+def local_store_path() -> Path:
+    """The store written by build-store."""
+    return output_dir() / "heat_uptake.zarr"
+
+
+def store_path() -> Path | str:
+    """Store the figures read: the local store, or HEAT_UPTAKE_STORE (a path or arraylake://org/repo[@ref])."""
+    env = os.environ.get("HEAT_UPTAKE_STORE")
+    if env is None:
+        return local_store_path()
+    return env if env.startswith("arraylake://") else Path(env)
 
 
 def figures_dir() -> Path:

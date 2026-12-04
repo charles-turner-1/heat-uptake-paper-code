@@ -29,6 +29,11 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     sub.add_parser("numbers", help="Table 1 and every number quoted in the text")
 
+    pub = sub.add_parser("publish-store", help="copy the local store to Arraylake")
+    pub.add_argument("--repo", default=config.ARRAYLAKE_REPO)
+    pub.add_argument("--tag", default=None, help="tag the commit, e.g. paper-v1")
+    pub.add_argument("--groups", nargs="+", default=None)
+
     args = parser.parse_args(argv)
     if args.command == "download":
         from heat_uptake.inputs import download_glodap
@@ -47,6 +52,11 @@ def main(argv: Sequence[str] | None = None) -> None:
 
         for path in numbers_main(config.output_dir()):
             print(path)
+    elif args.command == "publish-store":
+        from heat_uptake.remote import GROUPS, publish
+
+        snapshot = publish(args.repo, groups=tuple(args.groups or GROUPS), tag=args.tag)
+        print(f"{args.repo}: committed {snapshot}" + (f", tagged {args.tag}" if args.tag else ""))
 
 
 if __name__ == "__main__":

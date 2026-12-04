@@ -63,9 +63,23 @@ GLODAPv2.2023 CSV ──► grid (Julia, DIVAnd) ──► output/cells/{goship,
   (mean over occupations; dims latitude × longitude × depth × epsilon_0), `n_occupations`.
 * `example_cell/`: per-occupation excess temperature and per-ε₀ trends for Figs. 2-3.
 
-`HEAT_UPTAKE_STORE` points the figures at another store; `HEAT_UPTAKE_OUTPUT` moves `output/`.
-The store will also be published on Arraylake; `heat_uptake.store.open_store` is the single
-place that reads it.
+`HEAT_UPTAKE_OUTPUT` moves `output/`. `HEAT_UPTAKE_STORE` points the figures and numbers at another
+store: a local path, or the published copy on Arraylake.
+
+### Published store (Arraylake)
+
+The store is published as the Icechunk repository
+[`charles-turner/heat-uptake`](https://app.earthmover.io/charles-turner/heat-uptake); the tag
+`paper-v1` is the version used in the paper. To make the figures from it without gridding or
+building anything (needs `pixi run arraylake auth login`):
+
+```bash
+HEAT_UPTAKE_STORE=arraylake://charles-turner/heat-uptake@paper-v1 pixi run figures
+```
+
+`pixi run publish-store [--tag NAME]` copies the local store there as a new commit on `main`.
+`heat_uptake.store.open_store` is the single place that reads the store, local or remote; reading
+`paper-v1` reproduces every figure and `numbers.md` byte for byte.
 
 ## Development
 

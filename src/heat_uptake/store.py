@@ -229,7 +229,9 @@ def build_store(
     workers: int | None = None,
     example_cell: bool = True,
 ) -> Path:
-    store = store or config.store_path()
+    if store is None:
+        target = config.store_path()
+        store = target if isinstance(target, Path) else config.local_store_path()
     dates = cruise_dates()
     for product in products:
         n = build_product(product, store, dates, workers=workers)
@@ -245,9 +247,14 @@ def build_store(
 # --------------------------------------------------------------------------- reading and checks
 
 
-def open_store(group: str, store: Path | None = None) -> xr.Dataset:
-    """Open one group of the store (local Zarr now; Arraylake later, behind this function)."""
-    return cast(xr.Dataset, xr.open_zarr(store or config.store_path(), group=group))
+def open_store(group: str, store: Path | str | None = None) -> xr.Dataset:
+    """Open one group of the store: local Zarr, or Arraylake for an ``arraylake://`` URI."""
+    from heat_uptake import remote
+
+    store = store or config.store_path()
+    if remote.is_remote(store):
+        return remote.open_group(str(store), group)
+    return cast(xr.Dataset, xr.open_zarr(store, group=group))
 
 
 def check_product(ds: xr.Dataset) -> list[str]:

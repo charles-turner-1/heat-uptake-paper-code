@@ -17,6 +17,7 @@ pixi run grid            # Julia/DIVAnd gridding into per-cell profiles   (slow:
 pixi run build-store     # decomposition + trends -> output/heat_uptake.zarr (minutes)
 pixi run figures         # Figs. 1-7 -> output/figures/
 pixi run numbers         # Table 1 and every quoted number -> output/numbers.md, output/table1.tex
+pixi run compare         # excess vs total heating and published estimates -> output/compare.md
 ```
 
 Single figures: `pixi run fig1`, `fig2` (Figs. 2-3), `fig4`, `fig5` (Figs. 5-6), `fig7`. Fig. 1
@@ -55,6 +56,7 @@ GLODAPv2.2023 CSV ──► grid (Julia, DIVAnd) ──► output/cells/{goship,
 | Combining estimates (inverse-variance weights, Eq. 18) | `src/heat_uptake/combine.py` |
 | Regions | `src/heat_uptake/regions.py` |
 | Figures / numbers | `src/heat_uptake/figures/`, `src/heat_uptake/numbers.py` |
+| Comparison with Zika et al. (2021), Zanna et al. (2019), Bronselaer and Zanna (2020) | `src/heat_uptake/compare.py` |
 | Constants (α_T, ε₀, grid, inputs) | `src/heat_uptake/config.py` |
 
 ### Store layout (`output/heat_uptake.zarr`)

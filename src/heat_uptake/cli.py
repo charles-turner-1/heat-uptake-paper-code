@@ -29,6 +29,9 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     sub.add_parser("numbers", help="Table 1 and every number quoted in the text")
 
+    cmp_ = sub.add_parser("compare", help="column heating against published estimates (alpha_T)")
+    cmp_.add_argument("--workers", type=int, default=None)
+
     pub = sub.add_parser("publish-store", help="copy the local store to Arraylake")
     pub.add_argument("--repo", default=config.ARRAYLAKE_REPO)
     pub.add_argument("--tag", default=None, help="tag the commit, e.g. paper-v1")
@@ -51,6 +54,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         from heat_uptake.numbers import main as numbers_main
 
         for path in numbers_main(config.output_dir()):
+            print(path)
+    elif args.command == "compare":
+        from heat_uptake.compare import main as compare_main
+
+        for path in compare_main(config.output_dir(), workers=args.workers):
             print(path)
     elif args.command == "publish-store":
         from heat_uptake.remote import GROUPS, publish

@@ -12,10 +12,13 @@ from typing import Final
 
 # --------------------------------------------------------------------------- method
 
-#: Carbon-heat coupling alpha_T, K (umol/kg)^-1: the five-member ensemble.
-ALPHAS: Final = (0.015, 0.016, 0.017, 0.018, 0.019)
+#: Carbon-heat coupling alpha_T, K (umol/kg)^-1: the five-member ensemble. Multiplied by c_p this
+#: is 2.8-4.4 x 10^7 J mol^-1, the middle of the global range of Bronselaer and Zanna (2020,
+#: 2-6 x 10^7 J mol^-1). Over the GO-SHIP cells, 0.009 also makes global excess heating match the
+#: material warming of Zika et al. (2021) and the observed total warming of the same cells.
+ALPHAS: Final = (0.007, 0.008, 0.009, 0.010, 0.011)
 #: The alpha_T used when a single value is shown (centre of the range).
-ALPHA_CENTRAL: Final = 0.017
+ALPHA_CENTRAL: Final = 0.009
 #: Profile-smoothing values epsilon_0 (DIVAnd noise-to-signal ratio); set in the Julia gridding.
 EPSILONS: Final = (0.01, 0.05, 0.1, 0.2, 0.5, 1.0)
 #: Width of the Gaussian switch to the dDIC/dz -> 0 limit of the decomposition (DIC per metre).

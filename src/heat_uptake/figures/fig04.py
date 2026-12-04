@@ -1,7 +1,7 @@
 """Fig. 4: upper 1000 m excess temperature trends from full GLODAP (a) and GO-SHIP (b), and (c)
 the distributions of both as kernel density estimates.
 
-alpha_T = 0.017; the profile-smoothing estimates are combined with inverse-variance weights.
+alpha_T = 0.009; the profile-smoothing estimates are combined with inverse-variance weights.
 """
 
 from __future__ import annotations

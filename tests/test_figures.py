@@ -37,7 +37,7 @@ def synthetic_store(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     all_dates = all_dates[~all_dates.index.duplicated()]
     path = root / "heat_uptake.zarr"
     for product in ("goship", "glodap"):
-        store.build_product(product, path, all_dates, alphas=(0.016, ALPHA, 0.018), workers=1)
+        store.build_product(product, path, all_dates, alphas=(ALPHA - 0.001, ALPHA, ALPHA + 0.001), workers=1)
     store.build_example_cell(path, all_dates)
     mp.setenv("HEAT_UPTAKE_STORE", str(path))
     yield path

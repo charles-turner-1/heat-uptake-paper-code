@@ -2,8 +2,8 @@
 
 Profiles are simple means across grid cells in each box, at alpha_T = 0.009, after combining the
 profile-smoothing (epsilon_0) estimates with inverse-variance weights; a 100 m running mean is
-applied for display. Shading is a 95% interval for the regional mean, combining the per-cell
-95% intervals with grid cells treated as independent. Depths with fewer than MIN_SOLID cells are
+applied for display. Shading is a 95% interval, 1.96 x the mean per-cell SE (errors treated as
+fully correlated within a box, which is conservative). Depths with fewer than MIN_SOLID cells are
 dotted; fewer than MIN_DRAWN are not drawn.
 """
 
@@ -22,7 +22,7 @@ import xarray as xr
 from matplotlib.figure import Figure
 
 from heat_uptake import config
-from heat_uptake.combine import combine_epsilon, independent_mean_interval, per_decade
+from heat_uptake.combine import combine_epsilon, per_decade
 from heat_uptake.figures.common import (
     LINE_STYLES,
     REGION_COLOURS,
@@ -36,6 +36,7 @@ from heat_uptake.store import open_store
 
 MIN_SOLID: Final = 5
 MIN_DRAWN: Final = 2
+Z95: Final = 1.96
 SMOOTH_LEVELS: Final = 10  # 100 m
 
 
@@ -61,24 +62,16 @@ class RegionalProfile:
 
 
 def combined_field(ds: xr.Dataset, field: str) -> tuple[xr.DataArray, xr.DataArray]:
-    """Per-decade trend and 95% half-width at the central alpha, epsilon combined, outliers
-    excluded."""
-    value, half = combine_epsilon(ds, field, alpha=config.ALPHA_CENTRAL)
-    return (
-        exclude_outliers(per_decade(value)).compute(),
-        exclude_outliers(per_decade(half)).compute(),
-    )
+    """Per-decade trend and SE at the central alpha, epsilon combined, outliers excluded."""
+    value, se = combine_epsilon(ds, field, alpha=config.ALPHA_CENTRAL)
+    return exclude_outliers(per_decade(value)).compute(), exclude_outliers(per_decade(se)).compute()
 
 
 def regional_profile(value: xr.DataArray, se: xr.DataArray, box: Box) -> RegionalProfile:
     mask = region_mask(value, box)
     v, e = value.where(mask), se.where(mask)
     horizontal = ("latitude", "longitude")
-    return RegionalProfile(
-        v.mean(horizontal),
-        independent_mean_interval(e.where(v.notnull()), horizontal),
-        v.notnull().sum(horizontal),
-    )
+    return RegionalProfile(v.mean(horizontal), e.mean(horizontal), v.notnull().sum(horizontal))
 
 
 def _visible_segments(lon_min: float, lon_max: float) -> list[tuple[float, float]]:
@@ -116,7 +109,7 @@ def plot(value: xr.DataArray, se: xr.DataArray, spec: FieldSpec) -> Figure:
             drawn = prof.n_cells >= MIN_DRAWN
             roll = {"depth": SMOOTH_LEVELS}
             mean = prof.mean.where(drawn).rolling(roll, center=True, min_periods=5).mean()
-            half = prof.se.where(drawn).rolling(roll, center=True, min_periods=5).mean()
+            half = Z95 * prof.se.where(drawn).rolling(roll, center=True, min_periods=5).mean()
             z, colour = mean["depth"].to_numpy(), REGION_COLOURS[region]
             solid = (prof.n_cells >= MIN_SOLID).to_numpy()
             ax.fill_betweenx(

@@ -17,7 +17,6 @@ from scipy.stats import gaussian_kde
 
 from heat_uptake import config
 from heat_uptake.combine import (
-    independent_mean_interval,
     combine_epsilon,
     inverse_variance_weighted,
     per_decade,
@@ -34,6 +33,7 @@ DEPTH_RANGES: Final = {
     "1000-2000 m": (1000.0, 2000.0),
     "below 2000 m": (2000.0, 6000.0),
 }
+Z95: Final = 1.96
 
 
 # --------------------------------------------------------------------------- salinity check
@@ -88,23 +88,18 @@ class RegionalRow:
 
 
 def regional_table(ds: xr.Dataset) -> list[RegionalRow]:
-    """Regional means over cells and depths in each range; +- 95% half-width of the mean, from the
-    per-cell intervals with grid cells treated as independent."""
+    """Regional means over cells and depths in each range; +- 1.96 x mean per-cell SE."""
     fields = {f: combined_field(ds, f) for f in ("excess_temp", "excess_salt")}
     rows = []
     for region, box in REGIONS.items():
         mask = region_mask(fields["excess_temp"][0], box)
         for label, (z0, z1) in DEPTH_RANGES.items():
             stats = []
-            for value, half in fields.values():
+            for value, se in fields.values():
                 v = value.where(mask).sel(depth=slice(z0, z1 - 1e-6))
-                h = half.where(mask & value.notnull()).sel(depth=slice(z0, z1 - 1e-6))
-                # Within a cell, depths share the same occupations: average the half-width over
-                # depth. Across cells, errors are treated as independent.
-                cell_half = h.mean("depth")
-                regional_half = independent_mean_interval(cell_half, ("latitude", "longitude"))
+                e = se.where(mask).sel(depth=slice(z0, z1 - 1e-6))
                 stats.append(
-                    (float(v.mean()), float(regional_half), int(v.notnull().any("depth").sum()))
+                    (float(v.mean()), Z95 * float(e.mean()), int(v.notnull().any("depth").sum()))
                 )
             (t, tci, n), (s, sci, _) = stats
             rows.append(RegionalRow(region, label, t, tci, s, sci, n))

@@ -67,37 +67,3 @@ def test_volume_weighting() -> None:
     np.testing.assert_allclose(
         float(volume_weighted_mean(da, ("latitude", "longitude"))), 2.5 / 1.5
     )
-
-
-def test_correlated_interval_does_not_shrink_with_more_estimates() -> None:
-    """Identical estimates with the same SE: the combined SE equals the individual one (fully
-    correlated), not se / sqrt(n), and the t quantile is carried over from the inputs."""
-    from heat_uptake.combine import correlated_interval
-
-    n = 6
-    value = xr.DataArray(np.full(n, 2.0), dims="epsilon_0")
-    se = xr.DataArray(np.full(n, 0.5), dims="epsilon_0")
-    t_crit = 4.303  # t(0.975, 2): three occupations
-    upper = value + t_crit * se
-    mean, half = correlated_interval(value, se, upper, "epsilon_0")
-    assert float(mean) == 2.0
-    np.testing.assert_allclose(float(half), t_crit * 0.5)
-
-
-def test_correlated_interval_weights_precise_estimates() -> None:
-    from heat_uptake.combine import correlated_interval
-
-    value = xr.DataArray([1.0, 3.0], dims="epsilon_0")
-    se = xr.DataArray([1.0, 2.0], dims="epsilon_0")
-    upper = value + 2.0 * se
-    mean, half = correlated_interval(value, se, upper, "epsilon_0")
-    w = np.array([1.0, 0.25])
-    np.testing.assert_allclose(float(mean), (w @ [1.0, 3.0]) / w.sum())
-    np.testing.assert_allclose(float(half), 2.0 * (w @ [1.0, 2.0]) / w.sum())
-
-
-def test_independent_mean_interval() -> None:
-    from heat_uptake.combine import independent_mean_interval
-
-    half = xr.DataArray([3.0, 4.0, np.nan], dims="cell")
-    np.testing.assert_allclose(float(independent_mean_interval(half, "cell")), 5.0 / 2)

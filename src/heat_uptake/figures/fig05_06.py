@@ -1,6 +1,6 @@
 """Figs. 5 and 6: regional mean excess temperature and salinity trend profiles, with a map.
 
-Profiles are simple means across grid cells in each box, at alpha_T = 0.017, after combining the
+Profiles are simple means across grid cells in each box, at alpha_T = 0.009, after combining the
 profile-smoothing (epsilon_0) estimates with inverse-variance weights; a 100 m running mean is
 applied for display. Shading is a 95% interval, 1.96 x the mean per-cell SE (errors treated as
 fully correlated within a box, which is conservative). Depths with fewer than MIN_SOLID cells are
@@ -49,7 +49,7 @@ class FieldSpec:
 
 
 SPECS: Final = (
-    FieldSpec("excess_temp", TEMP_TREND_LABEL, 0.8, "Fig05.png"),
+    FieldSpec("excess_temp", TEMP_TREND_LABEL, 0.4, "Fig05.png"),
     FieldSpec("excess_salt", SALT_TREND_LABEL, 0.1, "Fig06.png"),
 )
 

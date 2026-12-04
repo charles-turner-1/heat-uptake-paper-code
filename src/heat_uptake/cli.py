@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from heat_uptake import config
 
-FIGURES = ("fig02_03", "fig04", "fig05_06", "fig07")
+FIGURES = ("fig01", "fig02_03", "fig04", "fig05_06", "fig07")
 
 
 def main(argv: Sequence[str] | None = None) -> None:

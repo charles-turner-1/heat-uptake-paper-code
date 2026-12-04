@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
+from heat_uptake import config
 from heat_uptake.store import (
     DEPTHS,
     build_product,
@@ -18,7 +19,7 @@ from heat_uptake.store import (
 
 EPSILONS = np.array([0.01, 0.05, 0.1, 0.2, 0.5, 1.0], dtype=np.float32)
 YEARS = np.array([1992.5, 1998.0, 2005.25, 2011.75, 2016.0])
-ALPHA = 0.017
+ALPHA = config.ALPHA_CENTRAL
 DIC_RATE = 1.0  # umol/kg per year of pure excess carbon
 
 

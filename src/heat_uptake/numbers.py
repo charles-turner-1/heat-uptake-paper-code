@@ -116,7 +116,7 @@ def table1_tex(rows: list[RegionalRow]) -> str:
     for i, row in enumerate(rows):
         name = row.region if i % len(DEPTH_RANGES) == 0 else ""
         lines.append(
-            f"{name} & {row.depth_range.replace('-', '--')} & ${_fixed(row.temp, 2)} \\pm {_fixed(row.temp_ci, 2)}$ & "
+            f"{name} & {row.depth_range.replace('-', '--')} & ${_fixed(row.temp, 3)} \\pm {_fixed(row.temp_ci, 3)}$ & "
             f"${_fixed(row.salt, 3)} \\pm {_fixed(row.salt_ci, 3)}$ & {row.n_cells} \\\\"
         )
         if i % len(DEPTH_RANGES) == len(DEPTH_RANGES) - 1 and i < len(rows) - 1:

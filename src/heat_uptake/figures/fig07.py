@@ -143,13 +143,14 @@ def plot(grids: dict[str, FloatArray], s_edges: FloatArray, t_edges: FloatArray)
         ax.set_xlim(s_lo - s_pad, s_hi + s_pad)
         ax.set_ylim(t_lo - t_pad, t_hi + t_pad)
         ax.set_xlabel("Background salinity")
-        ax.set_ylabel("Background temperature")
+        ax.set_ylabel(r"Background $\theta$ ($^{\circ}$C)")
         ax.grid(True, alpha=0.12, lw=0.5)
     empty = axes[len(ORDER) :]
     for ax in empty:
         ax.set_axis_off()
     fig.suptitle(
-        "Local excess-temperature and salinity correlation in background T-S space", fontsize=14
+        r"Local correlation of excess $\theta$ and $S$ trends in background $\theta$-$S$ space",
+        fontsize=14,
     )
     fig.canvas.draw()
     last, left, right = (
@@ -163,7 +164,10 @@ def plot(grids: dict[str, FloatArray], s_edges: FloatArray, t_edges: FloatArray)
     )
     assert mesh is not None
     fig.colorbar(
-        mesh, cax=cax, orientation="horizontal", label=r"local Pearson $r(\Delta S_e, \Delta T_e)$"
+        mesh,
+        cax=cax,
+        orientation="horizontal",
+        label=r"local Pearson $r(\mathrm{d}S_e/\mathrm{d}t,\ \mathrm{d}\theta_e/\mathrm{d}t)$",
     )
     return fig
 

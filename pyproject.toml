@@ -79,6 +79,7 @@ fig7 = { cmd = "heat-uptake figure fig07" }
 figures = { depends-on = ["fig1", "fig2", "fig4", "fig5", "fig7"] }
 numbers = { cmd = "heat-uptake numbers" }
 compare = { cmd = "heat-uptake compare" }  # reads output/cells, not the store
+beta = { cmd = "heat-uptake beta" }  # reads output/cells and the store
 publish-store = { cmd = "heat-uptake publish-store" }
 
 # Quality.

@@ -32,6 +32,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     cmp_ = sub.add_parser("compare", help="column heating against published estimates (alpha_T)")
     cmp_.add_argument("--workers", type=int, default=None)
 
+    beta = sub.add_parser("beta", help="checks of the beta_T and beta_S approximations")
+    beta.add_argument("--workers", type=int, default=None)
+
     pub = sub.add_parser("publish-store", help="copy the local store to Arraylake")
     pub.add_argument("--repo", default=config.ARRAYLAKE_REPO)
     pub.add_argument("--tag", default=None, help="tag the commit, e.g. paper-v1")
@@ -54,6 +57,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         from heat_uptake.numbers import main as numbers_main
 
         for path in numbers_main(config.output_dir()):
+            print(path)
+    elif args.command == "beta":
+        from heat_uptake.beta_checks import main as beta_main
+
+        for path in beta_main(config.output_dir(), workers=args.workers):
             print(path)
     elif args.command == "compare":
         from heat_uptake.compare import main as compare_main

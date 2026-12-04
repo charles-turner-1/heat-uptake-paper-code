@@ -136,6 +136,25 @@ def horizontal(
     return out
 
 
+def sign_agreement_by_threshold(
+    ds: xr.Dataset, thresholds: tuple[float, ...] = (5.0, 20.0, 40.0)
+) -> dict[float, float]:
+    """Upper 1000 m: fraction of beta_T horizontal (latitude) and vertical slopes with the same
+    sign, for increasing minimum horizontal DIC difference."""
+    temp, dic = ds["background_temp"].load(), ds["background_dic"].load()
+    vertical = (temp.differentiate("depth") / dic.differentiate("depth")).sel(depth=slice(0, 1000))
+    d_t = temp.shift(latitude=-1) - temp.shift(latitude=1)
+    d_c = dic.shift(latitude=-1) - dic.shift(latitude=1)
+    out = {}
+    for thr in thresholds:
+        ok = (np.abs(d_c) >= thr) & (np.abs(d_t) >= MIN_DTEMP)
+        h = (d_t / d_c).where(ok).sel(depth=slice(0, 1000)).to_numpy().ravel()
+        v = vertical.to_numpy().ravel()
+        m = np.isfinite(h) & np.isfinite(v) & (v != 0)
+        out[thr] = float(np.mean(np.sign(h[m]) == np.sign(v[m])))
+    return out
+
+
 def _q(s: pd.Series) -> str:
     return f"median {np.nanmedian(s):.2f} (IQR {np.nanpercentile(s, 25):.2f}-{np.nanpercentile(s, 75):.2f})"
 
@@ -179,8 +198,16 @@ def lines(
 
 def main(out_dir: Path, workers: int | None = None) -> list[Path]:
     df = level_table(workers)
-    horiz = horizontal(open_store("goship").sel(epsilon_0=EPSILON))
+    ds = open_store("goship").sel(epsilon_0=EPSILON)
+    horiz = horizontal(ds)
+    sweep = sign_agreement_by_threshold(ds)
+    text = [
+        *lines(df, horiz),
+        "",
+        "beta_T same sign, horizontal (latitude) vs vertical, upper 1000 m, by minimum |dDIC|: "
+        + ", ".join(f">= {k:g}: {v:.0%}" for k, v in sweep.items()),
+    ]
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "beta.md"
-    path.write_text("\n".join(lines(df, horiz)) + "\n")
+    path.write_text("\n".join(text) + "\n")
     return [path]

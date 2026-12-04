@@ -15,11 +15,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
-from matplotlib.colors import Colormap
+from matplotlib.colors import ListedColormap, Normalize
 from matplotlib.figure import Figure
 from matplotlib.patches import ConnectionPatch, Rectangle
 
@@ -118,23 +119,33 @@ def _year(expocode: str) -> int:
 def _data_panel(
     ax: Axes, bottles: pd.DataFrame, curve: pd.DataFrame, point: AxesPoint
 ) -> Rectangle:
-    cmap: Colormap = plt.get_cmap("Purples")
-    colours = dict(zip(A05_EXPOCODES, cmap(np.linspace(0.3, 1.0, len(A05_EXPOCODES))), strict=True))
+    # Colour by occupation year on a continuous scale, so uneven spacing in time shows. Viridis
+    # stopped short of its palest yellow so the latest occupation stays visible on white.
+    cmap = ListedColormap(plt.get_cmap("viridis")(np.linspace(0.0, 0.88, 256)))
+    years = np.array([_year(e) for e in A05_EXPOCODES])
+    norm = Normalize(years.min(), years.max())
     # One scatter in random order, so no occupation hides the others.
     order = np.random.default_rng(0).permutation(len(bottles))
     shuffled = bottles.iloc[order]
-    ax.scatter(
+    points = ax.scatter(
         shuffled["dic"],
         shuffled["theta"],
-        s=4,
-        c=[colours[e] for e in shuffled["expocode"]],
-        alpha=0.8,
+        s=5,
+        c=[_year(e) for e in shuffled["expocode"]],
+        cmap=cmap,
+        norm=norm,
+        alpha=0.85,
         linewidths=0,
         rasterized=True,
     )
-    for expocode in A05_EXPOCODES:
-        ax.scatter([], [], s=12, color=colours[expocode], label=str(_year(expocode)))
-    ax.plot(curve["dic"], curve["theta"], color="black", lw=1.2, label="Mean", zorder=3)
+    ax.plot(
+        curve["dic"],
+        curve["theta"],
+        color="black",
+        lw=1.4,
+        label="Mean of all occupations",
+        zorder=3,
+    )
 
     xlim = (bottles["dic"].min() - 10, bottles["dic"].max() + 10)
     ylim = (bottles["theta"].min() - 1, bottles["theta"].max() + 1)
@@ -159,22 +170,37 @@ def _data_panel(
     ax.add_patch(box)
 
     x = np.array([point.dic - BOX_HALF_WIDTH, point.dic + BOX_HALF_WIDTH])
+    outline = [pe.Stroke(linewidth=4.2, foreground="white"), pe.Normal()]
     ax.plot(
         x,
         point.theta + config.ALPHA_CENTRAL * (x - point.dic),
         color=EXCESS_COLOUR,
         lw=2.2,
         zorder=6,
+        path_effects=outline,
     )
-    ax.plot(x, point.theta + point.beta * (x - point.dic), color=REDIST_COLOUR, lw=2.2, zorder=6)
+    ax.plot(
+        x,
+        point.theta + point.beta * (x - point.dic),
+        color=REDIST_COLOUR,
+        lw=2.2,
+        zorder=6,
+        path_effects=outline,
+    )
     ax.plot(point.dic, point.theta, "o", color="black", ms=5, zorder=7)
 
     ax.set_xlabel(r"DIC ($\mu$mol kg$^{-1}$)")
     ax.set_ylabel(r"$\theta$ ($^{\circ}$C)")
     ax.grid(alpha=0.3)
-    ax.legend(
-        title="A05 occupation", loc="lower left", fontsize=8, title_fontsize=8, markerscale=1.5
-    )
+    ax.legend(loc="upper right", fontsize=8)
+    cax = ax.inset_axes((0.06, 0.2, 0.38, 0.035))
+    bar = ax.figure.colorbar(points, cax=cax, orientation="horizontal")
+    bar.set_ticks([1995, 2000, 2005, 2010, 2015])
+    bar.ax.xaxis.set_ticks(years.tolist(), minor=True)  # one minor tick per occupation
+    bar.ax.tick_params(labelsize=7)
+    bar.ax.tick_params(which="minor", length=7, width=1.2, color="black")
+    bar.set_label("Year (long ticks: A05 occupations)", fontsize=8)
+    bar.solids.set_alpha(1.0)
     ax.text(0.02, 0.97, "(a)", transform=ax.transAxes, va="top", fontsize=12)
     return box
 

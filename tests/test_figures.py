@@ -58,3 +58,30 @@ def test_table1(synthetic_store: Path) -> None:
     tex = table1_tex(rows)
     assert "Subpolar North Atlantic" in tex
     assert "-0.000" not in tex
+
+
+def test_fig01_from_synthetic_bottles(tmp_path: Path) -> None:
+    import numpy as np
+
+    from heat_uptake.figures import fig01
+
+    rng = np.random.default_rng(0)
+    pressure = np.tile(np.arange(5.0, 3000.0, 25.0), len(fig01.A05_EXPOCODES))
+    theta = 25 * np.exp(-pressure / 700) + 2 + rng.normal(0, 0.3, pressure.size)
+    dic = 2200 - 6 * (theta - 2) + rng.normal(0, 3, pressure.size)
+    bottles = pd.DataFrame(
+        {
+            "expocode": np.repeat(fig01.A05_EXPOCODES, pressure.size // len(fig01.A05_EXPOCODES)),
+            "pressure": pressure,
+            "theta": theta,
+            "dic": dic,
+        }
+    )
+    curve = fig01.background_curve(bottles)
+    assert curve["pressure"].is_monotonic_increasing
+    beta = fig01.axes_point(curve).beta
+    np.testing.assert_allclose(beta, -1 / 6, rtol=0.1)
+    from heat_uptake.figures.common import save
+
+    path = save(fig01.make_figure(bottles), tmp_path / "Fig01.png")
+    assert path.stat().st_size > 10_000

@@ -15,12 +15,13 @@ pixi run setup-julia     # installs Julia 1.11.7 via juliaup and the Julia depen
 pixi run download        # GLODAPv2.2023 merged master file (~110 MB zip), checksum-verified
 pixi run grid            # Julia/DIVAnd gridding into per-cell profiles   (slow: hours)
 pixi run build-store     # decomposition + trends -> output/heat_uptake.zarr (minutes)
-pixi run figures         # Figs. 2-7 -> output/figures/
+pixi run figures         # Figs. 1-7 -> output/figures/
 pixi run numbers         # Table 1 and every quoted number -> output/numbers.md, output/table1.tex
 ```
 
-Single figures: `pixi run fig2` (Figs. 2-3), `fig4`, `fig5` (Figs. 5-6), `fig7`. Fig. 1 is a
-schematic, kept as `figures/Fig01.eps`.
+Single figures: `pixi run fig1`, `fig2` (Figs. 2-3), `fig4`, `fig5` (Figs. 5-6), `fig7`. Fig. 1
+(the A05 theta-DIC curve and the decomposition schematic) reads the GLODAP CSV directly; the
+others read the store. `figures/Fig01.eps` is the earlier, schematic-only Fig. 1.
 
 Gridding is the expensive step. To try it on a few cells:
 

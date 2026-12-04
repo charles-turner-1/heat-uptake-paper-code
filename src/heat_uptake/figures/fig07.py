@@ -1,9 +1,14 @@
 """Fig. 7: local correlation between excess salinity and excess temperature trends in background
 T-S space, per region, upper 1000 m.
 
-Trends and background temperature/salinity are combined over epsilon_0 and alpha_T with
-inverse-variance weights. Each T-S bin with at least MIN_COUNT grid points is coloured by the
-Pearson correlation of the two trends within it. Ported from
+Trends are the alpha_T-ensemble estimate; background temperature/salinity are combined over
+epsilon_0 and alpha_T with inverse-variance weights. Each T-S bin with at least MIN_COUNT points
+(grid cell x 10 m level) is coloured by the Spearman rank correlation of the two trends within it,
+so the few very large values from axis alignment do not dominate.
+
+``statistics`` gives the numbers quoted with the figure: the same correlation across grid cells at
+fixed depth and for 0-1000 m column means, grid cells per bin, and the excess-salinity trend
+against background salinity. Ported from
 `Analysis_Aug_2026/excess_salinity_TS_local_correlation`.
 """
 
@@ -20,6 +25,7 @@ import numpy.typing as npt
 import xarray as xr
 from matplotlib.colors import TwoSlopeNorm
 from matplotlib.figure import Figure
+from scipy import stats
 
 from heat_uptake.combine import combine_ensemble
 from heat_uptake.figures.common import save
@@ -51,6 +57,7 @@ class Points:
     temp: FloatArray
     d_salt: FloatArray
     d_temp: FloatArray
+    cell: FloatArray
 
 
 def combined_fields(ds: xr.Dataset) -> xr.Dataset:
@@ -71,24 +78,42 @@ def combined_fields(ds: xr.Dataset) -> xr.Dataset:
 
 def region_points(fields: xr.Dataset, region: str) -> Points:
     box = fields.where(region_mask(fields, REGIONS[region]))
+    n_lat, n_lon = box.sizes["latitude"], box.sizes["longitude"]
+    cell = xr.DataArray(
+        np.arange(n_lat * n_lon, dtype=float).reshape(n_lat, n_lon), dims=("latitude", "longitude")
+    ).broadcast_like(box["temp"])
     arrays = [box[v].to_numpy().ravel() for v in ("salt", "temp", "d_salt", "d_temp")]
+    arrays.append(cell.transpose(*box["temp"].dims).to_numpy().ravel())
     ok = np.logical_and.reduce([np.isfinite(a) for a in arrays])
     return Points(*(a[ok] for a in arrays))
 
 
-def local_correlation(p: Points, s_edges: FloatArray, t_edges: FloatArray) -> FloatArray:
-    """Pearson r(d_salt, d_temp) per T-S bin (rows: temperature, columns: salinity)."""
+def _bins(p: Points, s_edges: FloatArray, t_edges: FloatArray) -> list[npt.NDArray[np.bool_]]:
+    """Masks of the points in each T-S bin with at least MIN_COUNT points, row-major (T, S)."""
     n_s, n_t = len(s_edges) - 1, len(t_edges) - 1
     s_bin = np.digitize(p.salt, s_edges) - 1
     t_bin = np.digitize(p.temp, t_edges) - 1
-    keep = (s_bin >= 0) & (s_bin < n_s) & (t_bin >= 0) & (t_bin < n_t)
-    corr = np.full((n_t, n_s), np.nan)
-    for j in range(n_t):
-        for i in range(n_s):
-            here = keep & (s_bin == i) & (t_bin == j)
-            if here.sum() >= MIN_COUNT:
-                corr[j, i] = np.corrcoef(p.d_salt[here], p.d_temp[here])[0, 1]
-    return corr
+    return [(s_bin == i) & (t_bin == j) for j in range(n_t) for i in range(n_s)]
+
+
+def local_correlation(p: Points, s_edges: FloatArray, t_edges: FloatArray) -> FloatArray:
+    """Spearman rho(d_salt, d_temp) per T-S bin (rows: temperature, columns: salinity)."""
+    n_s, n_t = len(s_edges) - 1, len(t_edges) - 1
+    corr = np.full(n_t * n_s, np.nan)
+    for k, here in enumerate(_bins(p, s_edges, t_edges)):
+        if here.sum() >= MIN_COUNT:
+            corr[k] = stats.spearmanr(p.d_salt[here], p.d_temp[here])[0]
+    return corr.reshape(n_t, n_s)
+
+
+def cells_per_bin(p: Points, s_edges: FloatArray, t_edges: FloatArray) -> float:
+    """Median number of distinct grid cells in the bins that are plotted."""
+    counts = [
+        len(np.unique(p.cell[here]))
+        for here in _bins(p, s_edges, t_edges)
+        if here.sum() >= MIN_COUNT
+    ]
+    return float(np.median(counts)) if counts else float("nan")
 
 
 def correlation_grids(fields: xr.Dataset) -> tuple[dict[str, FloatArray], FloatArray, FloatArray]:
@@ -117,7 +142,7 @@ def _isopycnals(ax: Any, s_range: tuple[float, float], t_range: tuple[float, flo
         np.floor(np.nanmin(sigma) * 2) / 2, np.ceil(np.nanmax(sigma) * 2) / 2 + 0.25, 0.5
     )
     contours = ax.contour(ss, tt, sigma, levels=levels, colors="k", linewidths=0.45, alpha=0.28)
-    ax.clabel(contours, contours.levels[::2], inline=True, fontsize=6, fmt="%.1f")
+    ax.clabel(contours, contours.levels[::2], inline=True, fontsize=6, fmt=r"$\sigma_0$ %.1f")
 
 
 def plot(grids: dict[str, FloatArray], s_edges: FloatArray, t_edges: FloatArray) -> Figure:
@@ -139,7 +164,7 @@ def plot(grids: dict[str, FloatArray], s_edges: FloatArray, t_edges: FloatArray)
             s_edges, t_edges, grids[name], cmap="RdBu_r", norm=norm, shading="auto"
         )
         _isopycnals(ax, (s_lo, s_hi), (t_lo, t_hi))
-        ax.set_title(f"{name}   (median r = {medians[name]:+.2f})", fontsize=11)
+        ax.set_title(rf"{name}   (median $\rho$ = {medians[name]:+.2f})", fontsize=11)
         ax.set_xlim(s_lo - s_pad, s_hi + s_pad)
         ax.set_ylim(t_lo - t_pad, t_hi + t_pad)
         ax.set_xlabel("Background salinity")
@@ -148,10 +173,6 @@ def plot(grids: dict[str, FloatArray], s_edges: FloatArray, t_edges: FloatArray)
     empty = axes[len(ORDER) :]
     for ax in empty:
         ax.set_axis_off()
-    fig.suptitle(
-        r"Local correlation of excess $\theta$ and $S$ trends in background $\theta$-$S$ space",
-        fontsize=14,
-    )
     fig.canvas.draw()
     last, left, right = (
         axes[len(ORDER) - 1].get_position(),
@@ -167,9 +188,63 @@ def plot(grids: dict[str, FloatArray], s_edges: FloatArray, t_edges: FloatArray)
         mesh,
         cax=cax,
         orientation="horizontal",
-        label=r"local Pearson $r(\mathrm{d}S_e/\mathrm{d}t,\ \mathrm{d}\theta_e/\mathrm{d}t)$",
+        label=r"local Spearman $\rho(\mathrm{d}S_e/\mathrm{d}t,\ \mathrm{d}\theta_e/\mathrm{d}t)$",
     )
     return fig
+
+
+@dataclass(frozen=True)
+class RegionStats:
+    local_median: float  # median Spearman rho over T-S bins
+    cells_per_bin: float
+    fixed_depth: float  # median over 10 m levels of rho across grid cells
+    column: float  # rho across grid cells of 0-1000 m mean trends
+    column_p: float
+    column_n: int
+
+
+@dataclass(frozen=True)
+class SalinityAgainstBackground:
+    slope: float  # decade^-1 per unit salinity
+    rho: float
+    spread: float  # standard deviation of the trends, decade^-1
+    n: int
+
+
+def statistics(
+    fields: xr.Dataset,
+) -> tuple[dict[str, RegionStats], SalinityAgainstBackground]:
+    grids, s_edges, t_edges = correlation_grids(fields)
+    medians = median_correlations(grids)
+    out = {}
+    for name in ORDER:
+        box = fields.where(region_mask(fields, REGIONS[name]))
+        levels = []
+        for z in box["depth"].to_numpy():
+            x = box["d_salt"].sel(depth=z).to_numpy().ravel()
+            y = box["d_temp"].sel(depth=z).to_numpy().ravel()
+            ok = np.isfinite(x) & np.isfinite(y)
+            if ok.sum() >= MIN_COUNT:
+                levels.append(stats.spearmanr(x[ok], y[ok])[0])
+        x = box["d_salt"].mean("depth").to_numpy().ravel()
+        y = box["d_temp"].mean("depth").to_numpy().ravel()
+        ok = np.isfinite(x) & np.isfinite(y)
+        rho, p = stats.spearmanr(x[ok], y[ok])
+        out[name] = RegionStats(
+            medians[name],
+            cells_per_bin(region_points(fields, name), s_edges, t_edges),
+            float(np.median(levels)),
+            float(rho),
+            float(p),
+            int(ok.sum()),
+        )
+    x, y = fields["salt"].to_numpy().ravel(), fields["d_salt"].to_numpy().ravel()
+    ok = np.isfinite(x) & np.isfinite(y)
+    fit = stats.linregress(x[ok], y[ok])
+    background = SalinityAgainstBackground(
+        float(fit.slope), float(stats.spearmanr(x[ok], y[ok])[0]), float(y[ok].std()), int(ok.sum())
+    )
+    return out, background
 
 
 def main(out_dir: Path) -> list[Path]:

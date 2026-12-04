@@ -204,12 +204,22 @@ def _report(goship: xr.Dataset, glodap: xr.Dataset | None) -> Iterator[str]:
         )
     yield ""
 
-    yield "## Local T-S correlations (Fig. 7), median Pearson r"
-    grids, _, _ = fig07.correlation_grids(
+    yield "## Excess T-S covariation (Fig. 7), upper 1000 m, Spearman rho"
+    region_stats, background = fig07.statistics(
         fig07.combined_fields(goship.sel(depth=slice(0, fig07.DEPTH_MAX))).compute()
     )
-    for name, r in fig07.median_correlations(grids).items():
-        yield f"- {name}: {r:+.2f}"
+    yield "| Region | local (T-S bins) | cells/bin | fixed depth | column mean (p, n) |"
+    yield "|---|---|---|---|---|"
+    for name, r in region_stats.items():
+        yield (
+            f"| {name} | {r.local_median:+.2f} | {r.cells_per_bin:.0f} | {r.fixed_depth:+.2f} | "
+            f"{r.column:+.2f} (p={r.column_p:.3f}, n={r.column_n}) |"
+        )
+    yield (
+        f"- excess S trend against background S, all cells: slope {background.slope:+.4f} "
+        f"decade^-1 per unit S, rho {background.rho:+.2f}, spread (s.d.) {background.spread:.3f}, "
+        f"n={background.n}"
+    )
     yield ""
 
     yield "## GO-SHIP vs full GLODAP (Fig. 4; upper 1000 m excess temperature, deg C decade^-1)"

@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import xarray as xr
 from matplotlib.figure import Figure
 
-from heat_uptake.combine import inverse_variance_weighted, per_decade
+from heat_uptake.combine import correlated_interval, per_decade
 from heat_uptake.figures.common import save
 from heat_uptake.store import open_store
 
@@ -80,13 +80,16 @@ def plot_trends(cell: xr.Dataset) -> Figure:
         else:
             plt.setp(ax.get_yticklabels(), visible=False)
 
-    combined, combined_se = inverse_variance_weighted(
-        cell["excess_temp_trend"], cell["excess_temp_trend_se"], "epsilon_0"
+    combined, combined_half = correlated_interval(
+        cell["excess_temp_trend"],
+        cell["excess_temp_trend_se"],
+        cell["excess_temp_ci_upper"],
+        "epsilon_0",
     )
-    mean, se = per_decade(combined).to_numpy(), per_decade(combined_se).to_numpy()
+    mean, half = per_decade(combined).to_numpy(), per_decade(combined_half).to_numpy()
     right = fig.add_subplot(grid[:, 3], sharex=first)
     right.plot(mean, depth, color="black", lw=2)
-    right.fill_betweenx(depth, mean - 1.96 * se, mean + 1.96 * se, color="black", alpha=0.3)
+    right.fill_betweenx(depth, mean - half, mean + half, color="black", alpha=0.3)
     right.set_title("(g) Weighted mean")
     right.set_xlabel(r"Trend ($^{\circ}$C decade$^{-1}$)")
     right.set_ylabel("Depth (m)")

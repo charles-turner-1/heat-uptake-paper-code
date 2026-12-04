@@ -19,7 +19,7 @@ from heat_uptake.figures.common import save
 from heat_uptake.store import open_store
 
 PANELS: Final = "abcdef"
-LIMIT: Final = 0.5
+LIMIT: Final = 0.3
 
 
 def plot_occupations(cell: xr.Dataset) -> Figure:

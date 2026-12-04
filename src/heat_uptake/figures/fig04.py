@@ -21,7 +21,7 @@ from heat_uptake.combine import combine_epsilon, per_decade
 from heat_uptake.figures.common import TEMP_TREND_LABEL, add_land, save
 from heat_uptake.store import open_store
 
-LIMIT: Final = 0.8
+LIMIT: Final = 0.4
 PRODUCTS: Final = (
     ("glodap", "Full GLODAP dataset", "steelblue"),
     ("goship", "GO-SHIP only", "darkorange"),

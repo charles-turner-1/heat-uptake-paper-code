@@ -49,7 +49,7 @@ class FieldSpec:
 
 
 SPECS: Final = (
-    FieldSpec("excess_temp", TEMP_TREND_LABEL, 0.8, "Fig05.png"),
+    FieldSpec("excess_temp", TEMP_TREND_LABEL, 0.4, "Fig05.png"),
     FieldSpec("excess_salt", SALT_TREND_LABEL, 0.1, "Fig06.png"),
 )
 

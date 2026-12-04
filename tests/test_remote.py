@@ -59,3 +59,18 @@ def test_publish_round_trip(tmp_path: Path) -> None:
         remote.open_group_in(repo, "goship", "main")["excess_temp_trend"],
         remote.open_group_in(repo, "goship", "v1")["excess_temp_trend"] + 1,
     )
+
+
+def test_publish_to_new_branch(tmp_path: Path) -> None:
+    store = tmp_path / "local.zarr"
+    _local_store(store)
+    repo = icechunk.Repository.create(icechunk.local_filesystem_storage(str(tmp_path / "repo")))
+    remote.publish_to(repo, store, groups=("goship",))
+    ds = open_store("goship", store).load()
+    (ds * 2).to_zarr(store, group="goship", mode="w", zarr_format=3)
+    remote.publish_to(repo, store, groups=("goship",), branch="variant")
+    assert repo.list_branches() == {"main", "variant"}
+    np.testing.assert_allclose(
+        remote.open_group_in(repo, "goship", "variant")["excess_temp_trend"],
+        remote.open_group_in(repo, "goship", "main")["excess_temp_trend"] * 2,
+    )

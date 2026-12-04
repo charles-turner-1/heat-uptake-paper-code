@@ -62,9 +62,15 @@ def publish_to(
     groups: tuple[str, ...] = GROUPS,
     message: str = "Publish heat_uptake store",
     tag: str | None = None,
+    branch: str = "main",
 ) -> str:
-    """Copy ``groups`` of the local store into ``repo`` on ``main`` as one commit; returns its id."""
-    session = repo.writable_session("main")
+    """Copy ``groups`` of the local store into ``repo`` on ``branch`` as one commit; returns its id.
+
+    A missing branch is created from the tip of ``main``.
+    """
+    if branch not in repo.list_branches():
+        repo.create_branch(branch, repo.lookup_branch("main"))
+    session = repo.writable_session(branch)
     for group in groups:
         ds = xr.open_zarr(store, group=group)
         for var in ds.variables.values():
@@ -98,8 +104,15 @@ def publish(
     store: Path | None = None,
     groups: tuple[str, ...] = GROUPS,
     tag: str | None = None,
+    branch: str = "main",
 ) -> str:
     """Publish the local store to Arraylake (creating the repository if needed)."""
+    message = f"Publish heat_uptake store (alpha scheme: {config.ALPHA_SCHEME})"
     return publish_to(
-        _arraylake_repo(name, create=True), store or config.local_store_path(), groups, tag=tag
+        _arraylake_repo(name, create=True),
+        store or config.local_store_path(),
+        groups,
+        message=message,
+        tag=tag,
+        branch=branch,
     )

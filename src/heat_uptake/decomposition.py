@@ -45,12 +45,13 @@ def decompose(
     salt: xr.DataArray,
     background_dic: xr.DataArray,
     dic: xr.DataArray,
-    alpha: float,
+    alpha: float | xr.DataArray,
     gaussian_width: float = GAUSSIAN_WIDTH,
 ) -> Decomposition:
     """Decompose temperature and salinity changes relative to a background profile.
 
-    All arrays need a ``depth`` dimension; ``temp``/``salt``/``dic`` may carry extra dimensions
+    ``alpha`` may be a profile (alpha_T varying with depth); the decomposition is solved at each
+    depth separately, so nothing else changes. All arrays need a ``depth`` dimension; ``temp``/``salt``/``dic`` may carry extra dimensions
     (occupation, epsilon_0) that broadcast against the background.
     """
     ddic = background_dic.differentiate("depth")

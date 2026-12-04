@@ -76,6 +76,13 @@ def sort_by_time(cell: xr.Dataset, dates: pd.Series) -> tuple[xr.Dataset, np.nda
     return cell.isel(profile=order), time[order]
 
 
+def alpha_profile(alpha: float, background_temp: xr.DataArray) -> float | xr.DataArray:
+    """alpha_T for one ensemble member: constant, or falling with background temperature."""
+    if config.ALPHA_TEMPERATURE_SLOPE == 0.0:
+        return alpha
+    return alpha - config.ALPHA_TEMPERATURE_SLOPE * background_temp
+
+
 def cell_products(
     cell: xr.Dataset, dates: pd.Series, alphas: Sequence[float] = config.ALPHAS
 ) -> xr.Dataset:
@@ -91,7 +98,7 @@ def cell_products(
             cell["SAL"],
             background["background_dic"],
             cell["DIC"],
-            alpha=alpha,
+            alpha=alpha_profile(alpha, background["background_temp"]),
         )
         fields = {}
         for field, values in (
@@ -140,6 +147,7 @@ def _template(epsilons: np.ndarray, alphas: Sequence[float]) -> xr.Dataset:
             "epsilon_0": epsilons.astype(np.float32),
             "alpha": np.asarray(alphas, dtype=np.float32),
         },
+        attrs={"alpha_scheme": config.ALPHA_SCHEME},
     )
 
 
@@ -208,7 +216,7 @@ def build_example_cell(
         cell["SAL"],
         cell["DIC"].mean("profile"),
         cell["DIC"],
-        alpha=config.ALPHA_CENTRAL,
+        alpha=alpha_profile(config.ALPHA_CENTRAL, cell["TMP"].mean("profile")),
     )
     fit = fit_trends(parts.excess_temp, time)
     out = xr.Dataset(
@@ -218,7 +226,12 @@ def build_example_cell(
             "expocode": ("profile", cell["expocode"].to_numpy().astype(str)),
         }
         | {f"excess_temp_{k}": fit[k] for k in STATS},
-        attrs={"latitude": lat, "longitude": lon, "alpha": config.ALPHA_CENTRAL},
+        attrs={
+            "latitude": lat,
+            "longitude": lon,
+            "alpha": config.ALPHA_CENTRAL,
+            "alpha_scheme": config.ALPHA_SCHEME,
+        },
     )
     out.to_zarr(store, group="example_cell", mode="w")
 
@@ -253,8 +266,16 @@ def open_store(group: str, store: Path | str | None = None) -> xr.Dataset:
 
     store = store or config.store_path()
     if remote.is_remote(store):
-        return remote.open_group(str(store), group)
-    return cast(xr.Dataset, xr.open_zarr(store, group=group))
+        ds = remote.open_group(str(store), group)
+    else:
+        ds = cast(xr.Dataset, xr.open_zarr(store, group=group))
+    scheme = ds.attrs.get("alpha_scheme", "constant")
+    if scheme != config.ALPHA_SCHEME:
+        raise ValueError(
+            f"{store} [{group}] was built with alpha scheme {scheme!r} but HEAT_UPTAKE_ALPHA is "
+            f"{config.ALPHA_SCHEME!r}"
+        )
+    return ds
 
 
 def check_product(ds: xr.Dataset) -> list[str]:

@@ -66,6 +66,16 @@ GLODAPv2.2023 CSV ──► grid (Julia, DIVAnd) ──► output/cells/{goship,
 `HEAT_UPTAKE_OUTPUT` moves `output/`. `HEAT_UPTAKE_STORE` points the figures and numbers at another
 store: a local path, or the published copy on Arraylake.
 
+### Temperature-dependent alpha_T (sensitivity test)
+
+`HEAT_UPTAKE_ALPHA=temperature` uses alpha_T = a - 0.0005 θ̄ (Sanders et al., 2026), with θ̄ the
+background potential temperature of each cell and depth and a in 0.023-0.027 (central 0.025), in
+place of the constant alpha_T. Everything then goes to `output/alpha_temperature/` (store, figures,
+numbers), e.g. `HEAT_UPTAKE_ALPHA=temperature pixi run build-store figures numbers`. A store
+built with one scheme refuses to be read with the other. These results are the paper's Appendix B
+and are published on the `temperature-dependent-alpha` branch of the Arraylake repository
+(`arraylake://charles-turner/heat-uptake@temperature-dependent-alpha`).
+
 ### Published store (Arraylake)
 
 The store is published as the Icechunk repository

@@ -73,3 +73,20 @@ def test_limit_where_dic_gradient_vanishes(dic_gradient: float) -> None:
     # Redistributed salinity follows the background theta-S gradient.
     ts = s.differentiate("depth") / t.differentiate("depth")
     np.testing.assert_allclose(parts.redist_salt, ts * (0.1 - 0.017 * 3.0), rtol=1e-6)
+
+
+def test_alpha_profile_matches_constant_alpha_depth_by_depth(
+    background: tuple[xr.DataArray, ...],
+) -> None:
+    """alpha_T varying with depth = at each depth, the constant-alpha result for that depth's value."""
+    t, s, c = background
+    rng = np.random.default_rng(2)
+    t1, s1, c1 = (x + rng.normal(0, 0.01, x.size) for x in (t, s, c))
+    alpha = 0.025 - 0.0005 * t
+    varying = decompose(t, t1, s, s1, c, c1, alpha=alpha)
+    for i in (0, 37, 120, 199):
+        const = decompose(t, t1, s, s1, c, c1, alpha=float(alpha[i]))
+        for field in ("excess_temp", "redist_temp", "excess_salt", "redist_salt"):
+            np.testing.assert_allclose(
+                getattr(varying, field)[i], getattr(const, field)[i], rtol=1e-12
+            )

@@ -33,6 +33,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     pub.add_argument("--repo", default=config.ARRAYLAKE_REPO)
     pub.add_argument("--tag", default=None, help="tag the commit, e.g. paper-v1")
     pub.add_argument("--groups", nargs="+", default=None)
+    pub.add_argument("--branch", default="main", help="created from main if it does not exist")
 
     args = parser.parse_args(argv)
     if args.command == "download":
@@ -50,13 +51,18 @@ def main(argv: Sequence[str] | None = None) -> None:
     elif args.command == "numbers":
         from heat_uptake.numbers import main as numbers_main
 
-        for path in numbers_main(config.output_dir()):
+        for path in numbers_main(config.results_dir()):
             print(path)
     elif args.command == "publish-store":
         from heat_uptake.remote import GROUPS, publish
 
-        snapshot = publish(args.repo, groups=tuple(args.groups or GROUPS), tag=args.tag)
-        print(f"{args.repo}: committed {snapshot}" + (f", tagged {args.tag}" if args.tag else ""))
+        snapshot = publish(
+            args.repo, groups=tuple(args.groups or GROUPS), tag=args.tag, branch=args.branch
+        )
+        print(
+            f"{args.repo}@{args.branch}: committed {snapshot}"
+            + (f", tagged {args.tag}" if args.tag else "")
+        )
 
 
 if __name__ == "__main__":

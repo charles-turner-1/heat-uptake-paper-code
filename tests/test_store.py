@@ -113,3 +113,28 @@ def test_check_product_flags_zero_standard_errors(tmp_path: Path) -> None:
     ds = open_store("goship", store).load()
     ds["excess_temp_trend_se"][:] = 0.0
     assert "non-positive trend standard errors" in check_product(ds)
+
+
+def test_alpha_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    from heat_uptake import config
+    from heat_uptake.store import alpha_profile
+
+    theta = xr.DataArray([2.0, 10.0, 20.0], dims="depth")
+    assert alpha_profile(0.017, theta) == 0.017
+    monkeypatch.setattr(config, "ALPHA_TEMPERATURE_SLOPE", 0.0005)
+    np.testing.assert_allclose(alpha_profile(0.025, theta), [0.024, 0.020, 0.015])
+
+
+def test_open_store_rejects_other_alpha_scheme(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from heat_uptake import config
+
+    path = tmp_path / "s.zarr"
+    xr.Dataset({"x": ("depth", [1.0])}, attrs={"alpha_scheme": "temperature"}).to_zarr(
+        path, group="goship"
+    )
+    with pytest.raises(ValueError, match="alpha scheme"):
+        open_store("goship", path)
+    monkeypatch.setattr(config, "ALPHA_SCHEME", "temperature")
+    assert float(open_store("goship", path)["x"].sum()) == 1.0

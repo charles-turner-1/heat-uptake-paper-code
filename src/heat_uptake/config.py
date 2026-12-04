@@ -12,10 +12,22 @@ from typing import Final
 
 # --------------------------------------------------------------------------- method
 
-#: Carbon-heat coupling alpha_T, K (umol/kg)^-1: the five-member ensemble.
-ALPHAS: Final = (0.015, 0.016, 0.017, 0.018, 0.019)
+#: How alpha_T is set (env HEAT_UPTAKE_ALPHA):
+#:   "constant":    alpha_T = a, with a from ALPHAS (the paper's method);
+#:   "temperature": alpha_T = a - 0.0005 theta_bg, theta_bg the cell's background (mean over
+#:                  occupations) potential temperature in deg C, following Sanders et al. (2026),
+#:                  whose central value is a = 0.025.
+#: Either way the store's ``alpha`` coordinate holds a, and the five members span +-0.002.
+ALPHA_SCHEMES: Final = ("constant", "temperature")
+ALPHA_SCHEME: Final = os.environ.get("HEAT_UPTAKE_ALPHA", "constant")
+if ALPHA_SCHEME not in ALPHA_SCHEMES:
+    raise ValueError(f"HEAT_UPTAKE_ALPHA must be one of {ALPHA_SCHEMES}, got {ALPHA_SCHEME!r}")
+#: -d(alpha_T)/d(theta_bg), per deg C (Sanders et al., 2026); zero for the constant scheme.
+ALPHA_TEMPERATURE_SLOPE: Final = 0.0005 if ALPHA_SCHEME == "temperature" else 0.0
 #: The alpha_T used when a single value is shown (centre of the range).
-ALPHA_CENTRAL: Final = 0.017
+ALPHA_CENTRAL: Final = 0.025 if ALPHA_SCHEME == "temperature" else 0.017
+#: Carbon-heat coupling alpha_T (or its 0 deg C intercept), K (umol/kg)^-1: five members.
+ALPHAS: Final = tuple(round(ALPHA_CENTRAL + d, 3) for d in (-0.002, -0.001, 0.0, 0.001, 0.002))
 #: Profile-smoothing values epsilon_0 (DIVAnd noise-to-signal ratio); set in the Julia gridding.
 EPSILONS: Final = (0.01, 0.05, 0.1, 0.2, 0.5, 1.0)
 #: Width of the Gaussian switch to the dDIC/dz -> 0 limit of the decomposition (DIC per metre).
@@ -73,9 +85,16 @@ ARRAYLAKE_DESCRIPTION = (
 )
 
 
+def results_dir() -> Path:
+    """Where the store, figures and numbers go: ``output/``, or a subdirectory per alpha scheme."""
+    if ALPHA_SCHEME == "constant":
+        return output_dir()
+    return output_dir() / f"alpha_{ALPHA_SCHEME}"
+
+
 def local_store_path() -> Path:
     """The store written by build-store."""
-    return output_dir() / "heat_uptake.zarr"
+    return results_dir() / "heat_uptake.zarr"
 
 
 def store_path() -> Path | str:
@@ -87,4 +106,4 @@ def store_path() -> Path | str:
 
 
 def figures_dir() -> Path:
-    return output_dir() / "figures"
+    return results_dir() / "figures"

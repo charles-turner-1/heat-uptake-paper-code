@@ -67,3 +67,20 @@ def test_volume_weighting() -> None:
     np.testing.assert_allclose(
         float(volume_weighted_mean(da, ("latitude", "longitude"))), 2.5 / 1.5
     )
+
+
+def test_combine_ensemble_adds_alpha_spread() -> None:
+    from heat_uptake.combine import combine_ensemble
+
+    # Two alpha values, one epsilon each: estimates 1 and 3 with SE 1 -> mean 2,
+    # total variance = mean(SE^2) + var(estimates) = 1 + 1.
+    ds = xr.Dataset(
+        {
+            "x_trend": (("alpha", "epsilon_0"), [[1.0], [3.0]]),
+            "x_trend_se": (("alpha", "epsilon_0"), [[1.0], [1.0]]),
+        },
+        coords={"alpha": [0.008, 0.010], "epsilon_0": [0.1]},
+    )
+    mean, se = combine_ensemble(ds, "x")
+    assert float(mean) == 2.0
+    np.testing.assert_allclose(float(se), np.sqrt(2.0))

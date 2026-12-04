@@ -1,7 +1,8 @@
 """Fig. 4: upper 1000 m excess temperature trends from full GLODAP (a) and GO-SHIP (b), and (c)
 the distributions of both as kernel density estimates.
 
-alpha_T = 0.009; the profile-smoothing estimates are combined with inverse-variance weights.
+the ensemble estimate: profile-smoothing estimates combined with inverse-variance weights, then
+averaged over the alpha_T ensemble.
 """
 
 from __future__ import annotations
@@ -16,8 +17,7 @@ import xarray as xr
 from matplotlib.figure import Figure
 from scipy.stats import gaussian_kde
 
-from heat_uptake import config
-from heat_uptake.combine import combine_epsilon, per_decade
+from heat_uptake.combine import combine_ensemble, per_decade
 from heat_uptake.figures.common import TEMP_TREND_LABEL, add_land, save
 from heat_uptake.store import open_store
 
@@ -29,8 +29,8 @@ PRODUCTS: Final = (
 
 
 def upper_ocean_trend(ds: xr.Dataset) -> xr.DataArray:
-    """Per-decade 0-1000 m mean excess temperature trend at the central alpha."""
-    value, _ = combine_epsilon(ds, "excess_temp", alpha=config.ALPHA_CENTRAL)
+    """Per-decade 0-1000 m mean excess temperature trend (ensemble estimate)."""
+    value, _ = combine_ensemble(ds, "excess_temp")
     return per_decade(value.sel(depth=slice(0, 1000)).mean("depth")).compute()
 
 

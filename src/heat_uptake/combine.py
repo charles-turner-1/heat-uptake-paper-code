@@ -40,6 +40,22 @@ def combine_epsilon(
     return inverse_variance_weighted(trend, se, "epsilon_0")
 
 
+def combine_ensemble(ds: xr.Dataset, field: str) -> tuple[xr.DataArray, xr.DataArray]:
+    """The estimate used for the paper's fields: combine epsilon_0, then average over alpha_T.
+
+    For each alpha_T the profile-smoothing estimates are combined with inverse-variance weights
+    (`combine_epsilon`). The alpha_T values are then treated as equally likely realisations of
+    the decomposition: the field is their mean, and its standard error follows the law of total
+    variance, SE^2 = mean over alpha_T of SE_alpha^2 + variance over alpha_T of the estimates.
+    The first term is the statistical error of the trend fit; the second is the uncertainty
+    from alpha_T.
+    """
+    value, se = combine_epsilon(ds, field)
+    mean = value.mean("alpha")
+    total_var = (se**2).mean("alpha") + value.var("alpha")
+    return mean, total_var**0.5
+
+
 def volume_weighted_mean(da: xr.DataArray, dims: Sequence[str] = SPATIAL) -> xr.DataArray:
     """Mean over observed cells weighted by cos(latitude); the depth grid is uniform (10 m)."""
     weights = cast(xr.DataArray, np.cos(np.deg2rad(da["latitude"])))

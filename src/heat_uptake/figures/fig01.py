@@ -200,7 +200,8 @@ def _data_panel(
     bar.ax.tick_params(labelsize=7)
     bar.ax.tick_params(which="minor", length=7, width=1.2, color="black")
     bar.set_label("Year (long ticks: A05 occupations)", fontsize=8)
-    bar.solids.set_alpha(1.0)
+    if bar.solids is not None:
+        bar.solids.set_alpha(1.0)
     ax.text(0.02, 0.97, "(a)", transform=ax.transAxes, va="top", fontsize=12)
     return box
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "heat-uptake"
-version = "1.0.0"
+version = "1.0.1"
 description = "Excess heat and salinity from repeat hydrography: data pipeline and paper figures"
 readme = "README.md"
 license = "Apache-2.0"

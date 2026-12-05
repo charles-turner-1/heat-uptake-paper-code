@@ -13,9 +13,25 @@ authors:
     given-names: Charles
     orcid: "https://orcid.org/0000-0002-3262-4972"
     affiliation: "ACCESS-NRI, Australian National University"
+  - family-names: McDonagh
+    given-names: Elaine
+    orcid: "https://orcid.org/0000-0002-8813-4585"
+    affiliation: "NORCE Norwegian Research Centre, Bjerknes Centre for Climate Research; National Oceanography Centre"
+  - family-names: Brown
+    given-names: Peter
+    orcid: "https://orcid.org/0000-0002-1152-1114"
+    affiliation: "National Oceanography Centre"
+  - family-names: Oliver
+    given-names: Kevin
+    orcid: "https://orcid.org/0009-0004-7775-6962"
+    affiliation: "School of Ocean and Earth Science, University of Southampton"
+  - family-names: Sanders
+    given-names: Rachael
+    orcid: "https://orcid.org/0000-0003-1936-8772"
+    affiliation: "British Antarctic Survey"
 repository-code: "https://github.com/charles-turner-1/heat-uptake-paper-code"
 license: Apache-2.0
-version: 1.0.0
+version: 1.0.1
 date-released: 2026-12-05
 keywords:
   - ocean heat uptake

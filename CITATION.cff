@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "heat-uptake: excess heat and salinity from repeat hydrography"
+abstract: >-
+  Code for the paper "Excess heat and salinity estimates derived from increases in
+  Dissolved Inorganic Carbon" (Turner et al.). It separates observed changes in
+  temperature, salinity and dissolved inorganic carbon from GO-SHIP repeat hydrography
+  (GLODAPv2.2023) into excess and redistributed parts, and reproduces every figure,
+  table and number in the paper.
+authors:
+  - family-names: Turner
+    given-names: Charles
+    orcid: "https://orcid.org/0000-0002-3262-4972"
+    affiliation: "ACCESS-NRI, Australian National University"
+repository-code: "https://github.com/charles-turner-1/heat-uptake-paper-code"
+license: Apache-2.0
+version: 1.0.0
+date-released: 2026-12-05
+keywords:
+  - ocean heat uptake
+  - excess heat
+  - dissolved inorganic carbon
+  - GO-SHIP
+  - GLODAP

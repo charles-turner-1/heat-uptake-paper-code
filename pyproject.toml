@@ -4,9 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "heat-uptake"
-version = "0.1.0"
+version = "1.0.0"
 description = "Excess heat and salinity from repeat hydrography: data pipeline and paper figures"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Charles Turner", email = "charlesturner0987@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = []  # managed by pixi (conda-forge); see [tool.pixi.dependencies]

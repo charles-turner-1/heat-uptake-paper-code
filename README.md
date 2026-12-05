@@ -104,3 +104,7 @@ now handled by the analytic limit.
 Known simplification kept from the published product: the longitude grid includes both −180° and
 180°, so observations on the dateline are counted in two cells (`LONGITUDES` in the Julia package
 and `heat_uptake.store`).
+
+## License and citation
+
+Apache License 2.0; see [LICENSE](LICENSE). To cite the code, use the metadata in [CITATION.cff](CITATION.cff).
